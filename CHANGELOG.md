@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.0 — 2026-12-15
+
+- **Save labels only.** New button on the Pick defects page. It saves the source images unchanged, labeled with the defects picked on them, without generating synthetic images. As a plain folder or as an AI tool workspace with a `.sqlite` file (`DATA/images`, `META`), with the same class name, colour and TRAIN/VALIDATE split as the Save dataset page. Optional masks and overlays.
+- Pieces marked "Good part" are not labeled; images without picked defects are saved as good.
+- Command line: `segsynth label <project> <output> [--sqlite] [--masks] [--overlays]`.
+
 ## 1.6.0 — 2026-11-10
 
 - **Slots: precise placement.** New *Slots* mode on the Pick defects page. Box one pocket and press Detect: every similar pocket is found, the grid is completed, and poorly matching positions (usually empty pockets) are marked. Click pockets to make them targets; move, add and remove slots with the mouse; set the slot size and match strength. Detect on all images reuses the same pocket.
