@@ -11,7 +11,9 @@ from PySide6.QtWidgets import (
     QPushButton, QVBoxLayout, QWidget,
 )
 
-from ...core.export import DATA_DIR, META_DIR, THUMB_DIR, db_file_name, export_dataset
+from ...core.export import (
+    DATA_DIR, META_DIR, PIXEL_LABELS_DIR, THUMB_DIR, db_file_name, export_dataset, write_pixel_labels,
+)
 from ...core.generator import BACKGROUND_DIR, SYNTHETIC_DIR
 from ..qt_utils import card, label, page_header
 from ..state import AppState
@@ -72,6 +74,11 @@ class SavePage(QWidget):
         self.sqlite.setToolTip("Saves the dataset as a workspace: images in DATA, the database in META.\n"
                                "Select the .sqlite in META with the AI tool to train.")
         db.addWidget(self.sqlite)
+        self.pixel = QCheckBox("Pixel label images for the label tool import (pixel_labels/)")
+        self.pixel.setToolTip("One image per dataset image with the same file name; pixel value 0 = Background, "
+                              "2 = defect.\nIn the label tool: Import Data → Pixel Label Images, select this "
+                              "folder, untick Gapless Indices.")
+        db.addWidget(self.pixel)
         db.addWidget(label(
             f"The dataset is saved as a workspace: images in {DATA_DIR}\\, the database in {META_DIR}\\. "
             "Background areas are labeled good; pasted defects and defects you picked are labeled with "
@@ -121,6 +128,7 @@ class SavePage(QWidget):
         self.path.textChanged.connect(self._update)
         self.subfolder.toggled.connect(self._update)
         self.sqlite.toggled.connect(self._settings_from_ui)
+        self.pixel.toggled.connect(self._settings_from_ui)
         self.class_name.textChanged.connect(self._settings_from_ui)
         self.validate.valueChanged.connect(self._settings_from_ui)
         self.class_color.clicked.connect(self._pick_color)
@@ -133,6 +141,7 @@ class SavePage(QWidget):
         s = self.state.project.settings
         self._loading = True
         self.sqlite.setChecked(s.save_labeltool_db)
+        self.pixel.setChecked(s.save_pixel_labels)
         self.class_name.setText(s.labeltool_class_name)
         self.validate.setValue(s.labeltool_validate_percent)
         self._show_color(s.labeltool_class_color)
@@ -144,6 +153,7 @@ class SavePage(QWidget):
             return
         s = self.state.project.settings
         s.save_labeltool_db = self.sqlite.isChecked()
+        s.save_pixel_labels = self.pixel.isChecked()
         s.labeltool_class_name = self.class_name.text().strip() or "defect"
         s.labeltool_validate_percent = self.validate.value()
         self.state.mark_dirty()
@@ -229,6 +239,9 @@ class SavePage(QWidget):
                 sp = out["splits"]
                 text += (f" · database {out['labeltool_db']} ({sp['TRAIN']:,} train, "
                          f"{sp['VALIDATE']:,} validate)")
+            if self.pixel.isChecked():
+                pix = write_pixel_labels(src, manifest, dest / PIXEL_LABELS_DIR)
+                text += f" · {pix['written']:,} pixel label images in {PIXEL_LABELS_DIR}"
             if self.zip.isChecked():
                 archive = shutil.make_archive(str(dest), "zip", root_dir=dest)
                 text += f" and {Path(archive).name}"

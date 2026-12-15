@@ -348,7 +348,10 @@ def test_save_labels_only_dialog(app, window, tmp_path):
     assert not dlg.save_btn.isEnabled()
     dlg.path.setText(str(tmp_path / "out"))
     assert dlg.save_btn.isEnabled()
+    dlg.pixel.setChecked(True)
     dlg.save()
+    assert (tmp_path / "out/Labels/pixel_labels/x.png").is_file()
+    assert proj.settings.save_pixel_labels
     ws = tmp_path / "out" / "Labels"
     assert (ws / "DATA/images/x.png").is_file()
     assert (ws / "META/Labels.sqlite").is_file()
