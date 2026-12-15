@@ -85,6 +85,7 @@ class GenerationSettings:
     labeltool_class_name: str = "defect"
     labeltool_class_color: str = "#ff5c6c"
     labeltool_validate_percent: float = 15.0
+    save_pixel_labels: bool = False  # pixel_labels/: 0 = Background, 2 = defect, for the label tool import
     output_ext: str = ".png"
     name_prefix: str = "synth"
 

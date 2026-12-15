@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.1 — 2026-12-15
+
+- **Pixel label images for the label tool import.** New option on the Save dataset page and in Save labels only: `pixel_labels/` holds one single-channel image per dataset image, with the same file name, whose pixel values are the annotation label ids (0 = Background, 2 = defect class). In the label tool: *Import Data → Pixel Label Images*, select the folder and untick *Gapless Indices*. JPEG images get a `.png` label.
+- `segsynth label … --pixel-labels`.
+
 ## 1.7.0 — 2026-12-15
 
 - **Save labels only.** New button on the Pick defects page. It saves the source images unchanged, labeled with the defects picked on them, without generating synthetic images. As a plain folder or as an AI tool workspace with a `.sqlite` file (`DATA/images`, `META`), with the same class name, colour and TRAIN/VALIDATE split as the Save dataset page. Optional masks and overlays.

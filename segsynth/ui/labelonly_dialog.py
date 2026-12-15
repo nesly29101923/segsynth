@@ -11,12 +11,14 @@ from PySide6.QtWidgets import (
     QMessageBox, QProgressBar, QPushButton, QVBoxLayout,
 )
 
-from ..core.export import DATA_DIR, META_DIR, db_file_name, export_dataset
+from ..core.export import DATA_DIR, META_DIR, PIXEL_LABELS_DIR, db_file_name, export_dataset, write_pixel_labels
 from ..core.labelonly import IMAGES_DIR, stage_labels, summary
 from .qt_utils import label
 from .state import AppState
 
 SETTINGS_KEY = "label_only_dir"
+PIXEL_TIP = ("One image per image with the same file name; pixel value 0 = Background, 2 = defect.\n"
+             "In the label tool: Import Data → Pixel Label Images, select this folder, untick Gapless Indices.")
 
 
 def _safe_name(text: str) -> str:
@@ -93,6 +95,10 @@ class LabelOnlyDialog(QDialog):
         crow.addWidget(self.validate)
         crow.addStretch(1)
         v.addLayout(crow)
+        self.pixel = QCheckBox("Pixel label images for the label tool import (pixel_labels/)")
+        self.pixel.setChecked(s.save_pixel_labels)
+        self.pixel.setToolTip(PIXEL_TIP)
+        v.addWidget(self.pixel)
         self.masks = QCheckBox("Also save black/white masks (masks/)")
         self.overlays = QCheckBox("Also save overlays to check the labels (overlays/)")
         self.overlays.setChecked(True)
@@ -125,7 +131,8 @@ class LabelOnlyDialog(QDialog):
         self.save_btn.clicked.connect(self.save)
         self.open_btn.clicked.connect(lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.saved_to))))
         self.color_btn.clicked.connect(self._pick_color)
-        for sig in (self.path.textChanged, self.subfolder.toggled, self.sqlite.toggled, self.class_name.textChanged):
+        for sig in (self.path.textChanged, self.subfolder.toggled, self.sqlite.toggled, self.class_name.textChanged,
+                    self.pixel.toggled):
             sig.connect(self._update)
         self._show_color()
         self._update()
@@ -161,6 +168,8 @@ class LabelOnlyDialog(QDialog):
         if dest:
             layout = (f"{DATA_DIR}\\{IMAGES_DIR}\\   {META_DIR}\\{db_file_name(self.state.project.name)}"
                       if on else f"{IMAGES_DIR}\\")
+            if self.pixel.isChecked():
+                layout += f"   {PIXEL_LABELS_DIR}\\"
             self.preview.setText(f"Will be saved to: {dest}\n    {layout}   manifest.json")
         else:
             self.preview.setText("")
@@ -187,6 +196,7 @@ class LabelOnlyDialog(QDialog):
         s.labeltool_class_name = self.class_name.text().strip() or "defect"
         s.labeltool_class_color = self.color
         s.labeltool_validate_percent = self.validate.value()
+        s.save_pixel_labels = self.pixel.isChecked()
         self.state.mark_dirty()
         if self.settings is not None:
             self.settings.setValue(SETTINGS_KEY, self.path.text().strip())
@@ -206,6 +216,7 @@ class LabelOnlyDialog(QDialog):
                 out = export_dataset(tmp, dest, manifest, proj.name, self.sqlite.isChecked(),
                                      s.labeltool_class_name, s.labeltool_class_color,
                                      s.labeltool_validate_percent, s.seed)
+                pix = write_pixel_labels(tmp, manifest, dest / PIXEL_LABELS_DIR) if self.pixel.isChecked() else None
         except (OSError, ValueError) as exc:
             QMessageBox.critical(self, "Save failed", str(exc))
             return
@@ -217,6 +228,10 @@ class LabelOnlyDialog(QDialog):
         if out["labeltool_db"]:
             sp = out["splits"]
             text += f" · database {out['labeltool_db']} ({sp['TRAIN']:,} train, {sp['VALIDATE']:,} validate)"
+        if pix:
+            text += f" · {pix['written']:,} pixel label images in {PIXEL_LABELS_DIR}"
+            if pix["renamed"]:
+                text += f" ({len(pix['renamed'])} saved as .png because the image is a JPEG)"
         self.result.setText(text)
         self.saved_to = dest
         self.open_btn.setEnabled(True)
