@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from pathlib import Path
 import sys
 
 
@@ -69,7 +70,11 @@ def _label(argv: list[str]) -> int:
     parser.add_argument("--sqlite", action="store_true", help="Save as an AI tool workspace with a .sqlite file")
     parser.add_argument("--masks", action="store_true", help="Also write black/white masks")
     parser.add_argument("--overlays", action="store_true", help="Also write overlays")
+    parser.add_argument("--pixel-labels", action="store_true",
+                        help="Also write pixel label images (0 = Background, 2 = defect) for the label tool import")
     args = parser.parse_args(argv)
+
+    from .core.export import PIXEL_LABELS_DIR, write_pixel_labels
 
     proj = Project.load(args.project)
     s = proj.settings
@@ -77,6 +82,8 @@ def _label(argv: list[str]) -> int:
         manifest = stage_labels(proj, tmp, args.masks, args.overlays)
         out = export_dataset(tmp, args.output, manifest, proj.name, args.sqlite, s.labeltool_class_name,
                              s.labeltool_class_color, s.labeltool_validate_percent, s.seed)
+        if args.pixel_labels:
+            write_pixel_labels(tmp, manifest, Path(args.output) / PIXEL_LABELS_DIR)
     bad = sum(1 for f in out["files"] if f["label"] == "bad")
     print(f"Saved {out['count']} images ({bad} with defects) to {args.output}")
     if out["labeltool_db"]:

@@ -18,7 +18,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .imageio import read_mask
+from .imageio import read_mask, write_image
 from .labeltool import LabelToolWriter
 
 DATA_DIR = "DATA"
@@ -167,3 +167,40 @@ def prune_workspace(db_path: str | Path, remove_real: bool = True) -> list[str]:
         if f.is_file():
             f.unlink()
     return removed
+
+
+PIXEL_LABELS_DIR = "pixel_labels"
+LOSSLESS = {".png", ".tif", ".tiff", ".bmp"}
+
+
+def pixel_label_name(image_name: str) -> str:
+    """Same file name as the image (the label tool matches on it); lossy formats get .png."""
+    p = Path(image_name)
+    return p.name if p.suffix.lower() in LOSSLESS else p.stem + ".png"
+
+
+def write_pixel_labels(staging: str | Path, manifest: dict, out_dir: str | Path) -> dict:
+    """Pixel label images for the label tool's "Import Data → Pixel Label Images".
+
+    One single-channel 8-bit image per dataset image, with the same file name, whose pixel
+    values are annotation label ids: 0 = Background, 2 = the defect class. Import them with
+    "Gapless Indices" unchecked. Returns {"written": n, "renamed": [...]}.
+    """
+    from .labeltool import BACKGROUND_ID, DEFECT_ID
+
+    staging, out_dir = Path(staging), Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    renamed, n = [], 0
+    for f in manifest.get("files", []):
+        rel = f["file"]
+        lp = label_path(staging, rel)
+        if not lp.is_file():
+            continue
+        mask = read_mask(lp)
+        img = np.where(mask > 0, DEFECT_ID, BACKGROUND_ID).astype(np.uint8)
+        name = pixel_label_name(Path(rel).name)
+        if name != Path(rel).name:
+            renamed.append(Path(rel).name)
+        write_image(out_dir / name, img)
+        n += 1
+    return {"written": n, "renamed": renamed}

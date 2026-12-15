@@ -48,6 +48,8 @@ my_labels/
 └── manifest.json
 ```
 
+Tick **Pixel label images** to also get `pixel_labels/`: one image per source image with the same file name, pixel value 0 = Background and 2 = defect class. Import them into an existing label tool database with *Import Data → Pixel Label Images* (untick *Gapless Indices*); they are matched to the samples by file name. The same option is on the Save dataset page.
+
 Images without picked defects are saved as good, so pick every defect on every image you include. Pieces marked *Good part* are not labeled. Headless: `segsynth label path/to/project output --sqlite`.
 
 ## Background generation

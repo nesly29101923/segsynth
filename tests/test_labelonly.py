@@ -77,3 +77,36 @@ def test_cli(tmp_path, monkeypatch, capsys):
     assert main() == 0
     assert "Saved 4 images (2 with defects)" in capsys.readouterr().out
     assert (tmp_path / "o/META/Label_test.sqlite").is_file()
+
+
+def test_pixel_label_images(tmp_path):
+    from segsynth.core.export import pixel_label_name, write_pixel_labels
+
+    p, m, g = _project(tmp_path)
+    stage = tmp_path / "stage"
+    man = stage_labels(p, stage)
+    out = write_pixel_labels(stage, man, tmp_path / "pix")
+    assert out == {"written": 4, "renamed": []}
+    names = sorted(f.name for f in (tmp_path / "pix").iterdir())
+    assert names == ["a.png", "a_2.png", "b.png", "c.png"]
+    a = cv2.imread(str(tmp_path / "pix/a.png"), cv2.IMREAD_UNCHANGED)
+    assert a.dtype == np.uint8 and a.ndim == 2 and a.shape == (80, 100)
+    assert set(np.unique(a)) == {0, 2}
+    assert np.array_equal(a == 2, m > 0)
+    assert not (cv2.imread(str(tmp_path / "pix/c.png"), cv2.IMREAD_UNCHANGED) > 0).any()
+    assert pixel_label_name("x.tif.png") == "x.tif.png"
+    assert pixel_label_name("x.TIFF") == "x.TIFF"
+    assert pixel_label_name("x.jpg") == "x.png"
+
+
+def test_cli_pixel_labels(tmp_path, monkeypatch):
+    import sys
+
+    from segsynth.__main__ import main
+
+    p, *_ = _project(tmp_path)
+    p.save(tmp_path / "proj")
+    monkeypatch.setattr(sys, "argv", ["segsynth", "label", str(tmp_path / "proj"), str(tmp_path / "o"),
+                                      "--pixel-labels"])
+    assert main() == 0
+    assert (tmp_path / "o/pixel_labels/b.png").is_file()
