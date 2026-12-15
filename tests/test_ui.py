@@ -326,3 +326,31 @@ def test_slots_mode(app, window, tmp_path):
     rp.preview()
     assert rp.slot_note.isVisibleTo(rp)
     assert any(t.pixmap() is not None and not t.pixmap().isNull() for t in rp.preview_tiles)
+
+
+def test_save_labels_only_dialog(app, window, tmp_path):
+    from segsynth.ui.labelonly_dialog import LabelOnlyDialog
+
+    proj = Project(name="Labels")
+    for name in ("x.png", "y.png"):
+        write_image(tmp_path / name, np.full((60, 80), 90, np.uint8))
+        proj.add_image(tmp_path / name)
+    m = np.zeros((60, 80), np.uint8)
+    m[20:30, 10:50] = 1
+    proj.add_defect(proj.images[0].id, m, "scratch")
+    window.state.replace_project(proj)
+    window.go(STEP_DEFECTS)
+    page = window.defects_page
+    assert page.label_only_btn.isEnabled()
+
+    dlg = LabelOnlyDialog(window.state, None, page)
+    assert "2</b> images · 1 with defects" in dlg.summary.text()
+    assert not dlg.save_btn.isEnabled()
+    dlg.path.setText(str(tmp_path / "out"))
+    assert dlg.save_btn.isEnabled()
+    dlg.save()
+    ws = tmp_path / "out" / "Labels"
+    assert (ws / "DATA/images/x.png").is_file()
+    assert (ws / "META/Labels.sqlite").is_file()
+    assert (ws / "overlays/x.jpg").is_file()
+    assert "Saved 2 images" in dlg.result.text()

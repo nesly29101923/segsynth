@@ -36,6 +36,20 @@ Projects (images, picked defects, recipe, settings) are saved as a folder with `
   <img src="docs/images/generate.png" width="49%" alt="Generate">
 </p>
 
+## Label only
+
+Sometimes you only need labels for your real images. Pick the defects on each image (brush, box, lasso, **Snap to defect**) and press **Save labels only…** on the Pick defects page. The source images are saved unchanged, each labeled with the defects picked on it. With **Generate a .sqlite file** the result is an AI tool workspace:
+
+```
+my_labels/
+├── DATA/images/      your source images, unchanged
+├── META/my_labels.sqlite
+├── overlays/         optional, to check the labels
+└── manifest.json
+```
+
+Images without picked defects are saved as good, so pick every defect on every image you include. Pieces marked *Good part* are not labeled. Headless: `segsynth label path/to/project output --sqlite`.
+
 ## Background generation
 
 ![Background generating](docs/images/backgrounds.png)

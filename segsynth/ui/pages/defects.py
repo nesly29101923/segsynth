@@ -213,6 +213,12 @@ class DefectsPage(QWidget):
         right.addLayout(row)
         self.total_label = label("", "Muted")
         right.addWidget(self.total_label)
+        self.label_only_btn = QPushButton("Save labels only…")
+        self.label_only_btn.setToolTip(
+            "Save the source images with the defects picked on them as labels, without generating\n"
+            "synthetic images. Optionally as a .sqlite workspace for the AI tool.")
+        self.label_only_btn.clicked.connect(self.save_labels_only)
+        right.addWidget(self.label_only_btn)
 
         self.right_stack = QStackedWidget()
         self.right_stack.setFixedWidth(290)
@@ -522,6 +528,17 @@ class DefectsPage(QWidget):
             text += f"\n{t} target slot{'s' if t != 1 else ''}"
         return text
 
+    def save_labels_only(self) -> None:
+        from ..labelonly_dialog import LabelOnlyDialog
+
+        if not self.canvas.edit_is_empty() and not self.canvas.slot_mode:
+            r = QMessageBox.question(self, "Unsaved selection",
+                                     "The current selection has not been added as a defect and will not be "
+                                     "labeled. Continue anyway?")
+            if r != QMessageBox.Yes:
+                return
+        LabelOnlyDialog(self.state, getattr(self.window(), "settings", None), self).exec()
+
     def _set_label(self, _=None) -> None:
         item = self.defect_list.currentItem()
         if item is None:
@@ -655,6 +672,7 @@ class DefectsPage(QWidget):
         self._update_buttons()
 
     def _update_buttons(self) -> None:
+        self.label_only_btn.setEnabled(bool(self.state.project.images))
         has = self.canvas.has_image()
         mask = self.canvas.edit_mask() if has else None
         area = int(mask.sum()) if mask is not None else 0
